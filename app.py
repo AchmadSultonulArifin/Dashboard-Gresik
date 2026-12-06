@@ -2935,7 +2935,7 @@ if __name__ == "__main__":
 
 #if __name__ == "__main__":
     #print("mulai...", flush=True)
-    # with app.app_context():
-    #     db.create_all()
+    #with app.app_context():
+         #db.create_all()
     #print("run server...", flush=True)
     #app.run(debug=True, port=5000)

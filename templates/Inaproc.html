@@ -26,13 +26,19 @@
   .ip button:disabled{opacity:.5;cursor:default}
   .ip .linkbtn{border:0;background:none;color:var(--primary);padding:0;text-align:left}
   .ip .linkbtn:hover{text-decoration:underline}
+  .ip .linkbtn.kecil{font-size:.8rem;margin-top:4px;display:block}
   .ip .pager{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:12px;flex-wrap:wrap}
   .ip .turun{color:var(--good);font-weight:600}
   .ip .naik{color:var(--bad);font-weight:600}
   .ip .scroll{max-height:420px;overflow:auto}
   .ip .ai-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:10px}
   .ip .ai-form .full{grid-column:1/-1}
-  .ip textarea{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;width:100%;min-height:70px;resize:vertical;box-sizing:border-box}
+  .ip .ai-form label.f{display:flex;flex-direction:column;gap:4px;font-size:.82rem;font-weight:600;color:var(--muted)}
+  .ip .ai-form label.f input,.ip .ai-form label.f select{width:100%;box-sizing:border-box;font-weight:400;color:#111}
+  .ip .filters label.f{display:flex;flex-direction:column;gap:4px;font-size:.82rem;font-weight:600;color:var(--muted)}
+  .ip .filters label.f input,.ip .filters label.f select{width:100%;box-sizing:border-box;font-weight:400;color:#111}
+  .ip .filters .f-aksi{display:flex;gap:10px;align-items:flex-end}
+  .ip textarea{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;width:100%;min-height:70px;resize:vertical;box-sizing:border-box;font-weight:400;color:#111}
   .ip .ai-status{margin:10px 0;font-size:.9rem}
   .ip .ai-status.err{color:var(--bad)}
   .ip .ai-item{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:10px}
@@ -48,8 +54,7 @@
   @media(max-width:600px){.ip .ai-two{grid-template-columns:1fr}}
   .ip .spec{margin-top:4px;font-size:.8rem;color:var(--muted);line-height:1.45}
   .ip .spec .ring{color:#374151;margin-bottom:2px}
-  .ip .spec .teks{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-  .ip .spec.buka .teks{display:block;-webkit-line-clamp:unset;overflow:visible}
+  .ip .spec .teks{white-space:normal;word-break:break-word}
   .ip-modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:1100}
   .ip-modal.open{display:flex}
   .ip-modal .box{background:#fff;border-radius:12px;padding:20px;width:min(720px,100%);max-height:90vh;overflow:auto}
@@ -103,7 +108,12 @@
       {% for c in perubahan %}
         {% set selisih = c.harga_sekarang - c.harga_sebelumnya %}
         <tr>
-          <td><button class="linkbtn" onclick="bukaRiwayat({{ c.id }})">{{ c.nama }}</button></td>
+          <td>
+            {% if c.url and c.url.startswith('http') and '#id=' not in c.url %}
+              <a href="{{ c.url }}" target="_blank" rel="noopener noreferrer">{{ c.nama }}</a>
+            {% else %}{{ c.nama }}{% endif %}
+            <button class="linkbtn kecil" onclick="bukaRiwayat({{ c.id }})">Riwayat harga</button>
+          </td>
           <td>{{ c.kategori }}</td>
           <td class="num rp">{{ c.harga_sebelumnya }}</td>
           <td class="num rp">{{ c.harga_sekarang }}</td>
@@ -120,11 +130,28 @@
     <h2>Rekomendasi AI</h2>
     <div class="muted" style="margin-bottom:10px">Pilih kategori dan tuliskan kebutuhan. AI membandingkan harga &amp; spesifikasi produk di katalog, mengelompokkan, lalu merekomendasikan. Proses 10&ndash;40 detik.</div>
     <div class="ai-form">
-      <select id="aiKategori"></select>
-      <input id="aiBudget" type="number" min="0" placeholder="Anggaran maks (Rp)">
-      <input id="aiRam" type="number" min="0" placeholder="RAM min (GB), opsional">
-      <input id="aiJumlah" type="number" min="1" max="10" value="5" placeholder="Jumlah rekomendasi">
-      <textarea id="aiKebutuhan" class="full" placeholder="Kebutuhan, mis. Laptop untuk admin kantor, banyak Excel dan video call"></textarea>
+      <label class="f">Kategori
+        <select id="aiKategori"></select>
+      </label>
+      <label class="f">Harga minimal (Rp), opsional
+        <input id="aiBudgetMin" type="number" min="0" placeholder="contoh: 5000000">
+      </label>
+      <label class="f">Harga maksimal / pagu (Rp)
+        <input id="aiBudget" type="number" min="0" placeholder="contoh: 15000000">
+      </label>
+      <label class="f">RAM minimal (GB), opsional
+        <input id="aiRam" type="number" min="0" placeholder="contoh: 8">
+      </label>
+      <label class="f">Jumlah rekomendasi
+        <input id="aiJumlah" type="number" min="1" max="10" value="5">
+      </label>
+      <label class="f full">Kebutuhan
+        <textarea id="aiKebutuhan" placeholder="mis. Laptop untuk admin kantor, banyak Excel dan video call"></textarea>
+      </label>
+      <label class="full" style="display:flex;gap:8px;align-items:center;font-size:.88rem">
+        <input type="checkbox" id="aiPagu" checked style="width:auto">
+        Maksimalkan pagu (utamakan produk yang harganya mendekati harga maksimal)
+      </label>
     </div>
     <button class="primary" id="aiTombol">Cari rekomendasi</button>
     <div class="ai-status" id="aiStatus" role="status"></div>
@@ -134,31 +161,47 @@
   <section class="card">
     <h2>Daftar produk</h2>
     <div class="filters">
-      <input id="fQ" type="search" placeholder="Cari nama / penyedia / CPU">
-      <select id="fKategori">
-        <option value="">Semua kategori</option>
-        {% for k in per_kategori %}<option value="{{ k.kategori }}">{{ k.kategori }}</option>{% endfor %}
-      </select>
-      <select id="fMerek">
-        <option value="">Semua merek</option>
-        {% for m in daftar_merek %}<option value="{{ m }}">{{ m }}</option>{% endfor %}
-      </select>
-      <input id="fHargaMin" type="number" min="0" placeholder="Harga min (Rp)">
-      <input id="fHargaMax" type="number" min="0" placeholder="Harga maks (Rp)">
-      <input id="fRam" type="number" min="0" placeholder="RAM min (GB)">
-      <select id="fUrut">
-        <option value="terbaru">Terbaru</option>
-        <option value="harga_asc">Harga termurah</option>
-        <option value="harga_desc">Harga termahal</option>
-        <option value="ram_desc">RAM terbesar</option>
-        <option value="nama">Nama A-Z</option>
-      </select>
-      <button class="primary" id="btnCari">Terapkan</button>
-      <button id="btnReset">Reset</button>
+      <label class="f">Cari produk
+        <input id="fQ" type="search" placeholder="contoh: Laptop Asus / Core i5">
+      </label>
+      <label class="f">Kategori
+        <select id="fKategori">
+          <option value="">Semua kategori</option>
+          {% for k in per_kategori %}<option value="{{ k.kategori }}">{{ k.kategori }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="f">Merek
+        <select id="fMerek">
+          <option value="">Semua merek</option>
+          {% for m in daftar_merek %}<option value="{{ m }}">{{ m }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="f">Harga minimal (Rp)
+        <input id="fHargaMin" type="number" min="0" placeholder="contoh: 5000000">
+      </label>
+      <label class="f">Harga maksimal (Rp)
+        <input id="fHargaMax" type="number" min="0" placeholder="contoh: 15000000">
+      </label>
+      <label class="f">RAM minimal (GB)
+        <input id="fRam" type="number" min="0" placeholder="contoh: 8">
+      </label>
+      <label class="f">Urutkan
+        <select id="fUrut">
+          <option value="terbaru">Terbaru</option>
+          <option value="harga_asc">Harga termurah</option>
+          <option value="harga_desc">Harga termahal</option>
+          <option value="ram_desc">RAM terbesar</option>
+          <option value="nama">Nama A-Z</option>
+        </select>
+      </label>
+      <div class="f-aksi">
+        <button class="primary" id="btnCari">Terapkan</button>
+        <button id="btnReset">Reset</button>
+      </div>
     </div>
     <div class="tablewrap"><table>
-      <thead><tr><th>Produk</th><th>Kategori</th><th>Merek</th><th>Penyedia</th><th class="num">Harga</th><th>Link</th></tr></thead>
-      <tbody id="tbody"><tr><td colspan="6" class="empty">Memuat...</td></tr></tbody>
+      <thead><tr><th>Produk</th><th>Kategori</th><th>Merek</th><th>Penyedia</th><th class="num">Harga</th></tr></thead>
+      <tbody id="tbody"><tr><td colspan="5" class="empty">Memuat...</td></tr></tbody>
     </table></div>
     <div class="pager">
       <span class="muted" id="info"></span>
@@ -216,7 +259,7 @@ if ($('chKategori')) {
 
 let page = 1, totalHalaman = 1;
 
-// Spesifikasi ditampilkan langsung di bawah nama produk (ringkasan + teks lengkap, bisa dibuka/ditutup).
+// Spesifikasi ditampilkan LENGKAP (tanpa dipotong) di bawah nama produk.
 function blokSpek(p) {
   const a = [];
   if (p.cpu) a.push(esc(p.cpu));
@@ -231,46 +274,48 @@ function blokSpek(p) {
   if (!a.length && !teks) return '<div class="spec">Spesifikasi belum tersedia</div>';
   let h = '<div class="spec">';
   if (a.length) h += '<div class="ring">' + a.join(' &middot; ') + '</div>';
-  if (teks) {
-    h += '<div class="teks">' + esc(teks) + '</div>';
-    if (teks.length > 150) h += '<button class="linkbtn" onclick="this.parentNode.classList.toggle(\'buka\');this.textContent=this.parentNode.classList.contains(\'buka\')?\'Ringkas\':\'Selengkapnya\'">Selengkapnya</button>';
-  }
+  if (teks) h += '<div class="teks">' + esc(teks) + '</div>';
   return h + '</div>';
 }
 
-function linkProduk(u) {
-  if (!u || !/^https?:\/\//i.test(u) || u.includes('#id=')) return '<span class="muted">-</span>';
-  return '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">Buka</a>';
+function urlValid(u) {
+  return !!u && /^https?:\/\//i.test(u) && !u.includes('#id=');
+}
+
+// Nama produk -> tautan ke halaman produk di katalog Inaproc (tab baru).
+function linkNama(x) {
+  if (!urlValid(x.url)) return esc(x.name);
+  return '<a href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer">' + esc(x.name) + '</a>';
 }
 
 async function muat() {
   const p = new URLSearchParams({ page, per_page: 25, urut: $('fUrut').value });
   const map = { q:'fQ', kategori:'fKategori', merek:'fMerek', harga_min:'fHargaMin', harga_max:'fHargaMax', ram_min:'fRam' };
   for (const [k, id] of Object.entries(map)) if ($(id).value) p.set(k, $(id).value);
-  $('tbody').innerHTML = '<tr><td colspan="6" class="empty">Memuat...</td></tr>';
+  $('tbody').innerHTML = '<tr><td colspan="5" class="empty">Memuat...</td></tr>';
   try {
     const r = await fetch('/api/inaproc/produk?' + p.toString());
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || 'Gagal memuat');
     totalHalaman = d.total_halaman;
     if (!d.items.length) {
-      $('tbody').innerHTML = '<tr><td colspan="6" class="empty">Tidak ada produk yang cocok.</td></tr>';
+      $('tbody').innerHTML = '<tr><td colspan="5" class="empty">Tidak ada produk yang cocok.</td></tr>';
     } else {
       $('tbody').innerHTML = d.items.map(x => `
         <tr>
-          <td><button class="linkbtn" onclick="bukaRiwayat(${Number(x.id)})">${esc(x.name)}</button>${blokSpek(x)}</td>
+          <td>${linkNama(x)}${blokSpek(x)}
+              <button class="linkbtn kecil" onclick="bukaRiwayat(${Number(x.id)})">Riwayat harga</button></td>
           <td><span class="chip" title="${esc(x.kelompok || '')}">${esc(x.category)}</span></td>
           <td>${esc(x.brand || '-')}</td>
           <td>${esc(x.provider_name || '-')}</td>
           <td class="num">${rp(x.price_idr)}</td>
-          <td>${linkProduk(x.url)}</td>
         </tr>`).join('');
     }
     $('info').textContent = `Halaman ${d.page} dari ${d.total_halaman} (${d.total.toLocaleString('id-ID')} produk)`;
     $('prev').disabled = d.page <= 1;
     $('next').disabled = d.page >= d.total_halaman;
   } catch (e) {
-    $('tbody').innerHTML = '<tr><td colspan="6" class="empty">' + esc(e.message) + '</td></tr>';
+    $('tbody').innerHTML = '<tr><td colspan="5" class="empty">' + esc(e.message) + '</td></tr>';
   }
 }
 
@@ -321,13 +366,19 @@ function tampilAI(d) {
     const k = el('div', null, 'ai-item');
     const h = el('h3');
     h.appendChild(el('span', r.peringkat || (i + 1), 'ai-rank'));
-    h.appendChild(document.createTextNode(r.nama || ('Produk #' + r.id)));
+    if (typeof r.url === 'string' && /^https?:\/\//i.test(r.url) && !r.url.includes('#id=')) {
+      const an = el('a', r.nama || ('Produk #' + r.id));
+      an.href = r.url; an.target = '_blank'; an.rel = 'noopener noreferrer';
+      h.appendChild(an);
+    } else {
+      h.appendChild(document.createTextNode(r.nama || ('Produk #' + r.id)));
+    }
     k.appendChild(h);
     k.appendChild(el('div', typeof r.harga === 'number' ? rp(r.harga) : 'Harga tidak tersedia', 'ai-price'));
     const meta = [r.merek, r.penyedia, r.cpu, r.ram_gb ? r.ram_gb + ' GB RAM' : null,
                   r.storage_gb ? r.storage_gb + ' GB' : null].filter(Boolean).join(' · ');
     if (meta) k.appendChild(el('div', meta, 'muted'));
-    if (r.spesifikasi) k.appendChild(el('div', String(r.spesifikasi).slice(0, 300), 'muted'));
+    if (r.spesifikasi) k.appendChild(el('div', String(r.spesifikasi), 'muted'));
     k.appendChild(el('p', r.alasan || ''));
     const dua = el('div', null, 'ai-two');
     dua.appendChild(daftarUl('Kelebihan', r.kelebihan));
@@ -373,8 +424,14 @@ if ($('aiTombol')) {
     $('aiKategori').appendChild(o);
   });
   $('aiTombol').onclick = async () => {
+    const hMin = Number($('aiBudgetMin').value), hMax = Number($('aiBudget').value);
+    if ($('aiBudgetMin').value && $('aiBudget').value && hMin > hMax) {
+      aiStatus('Harga minimal tidak boleh lebih besar dari harga maksimal.', true);
+      return;
+    }
     const body = { kategori: $('aiKategori').value, kebutuhan: $('aiKebutuhan').value,
-                   budget_max: $('aiBudget').value, min_ram_gb: $('aiRam').value, jumlah: $('aiJumlah').value };
+                   budget_min: $('aiBudgetMin').value, budget_max: $('aiBudget').value, min_ram_gb: $('aiRam').value, jumlah: $('aiJumlah').value,
+                   maksimalkan_pagu: $('aiPagu').checked };
     $('aiTombol').disabled = true; $('aiHasil').textContent = '';
     aiStatus('Menganalisis data katalog... mohon tunggu.');
     try {
